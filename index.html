@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>dayOS by NAY</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --bg: #050505;
+            --accent: #60a5fa;
+            --text: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.03);
+        }
+
+        body {
+            margin: 0;
+            background: #000;
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background 1.5s ease;
+        }
+
+        #boot-screen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease, visibility 0.8s;
+            cursor: pointer;
+        }
+
+        #boot-screen.hidden { opacity: 0; visibility: hidden; }
+
+        .boot-logo {
+            font-size: 3rem;
+            letter-spacing: -0.05em;
+            font-weight: 800;
+            color: #fff;
+            user-select: none;
+        }
+
+        .boot-logo span { color: var(--accent); }
+
+        .main-ui { 
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            opacity: 0; 
+            transition: opacity 1.5s ease; 
+        }
+        .main-ui.visible { opacity: 1; }
+
+        .status-bar {
+            padding: 12px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.85rem;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .os-brand {
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .os-brand span { color: var(--accent); }
+
+        .status-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .circle-btn { 
+            cursor: pointer; 
+            width: 12px;
+            height: 12px;
+            background: #ff5f57; /* Classic Apple Close Red */
+            border-radius: 50%;
+            transition: 0.2s; 
+            border: none;
+        }
+        .circle-btn:hover { transform: scale(1.1); filter: brightness(1.2); }
+
+        .os-content {
+            flex: 1;
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+        }
+        .os-content::-webkit-scrollbar { display: none; }
+
+        .section {
+            min-width: 100vw;
+            height: 100%;
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center;    
+            text-align: center;
+            padding: 40px;
+            box-sizing: border-box;
+        }
+
+        .section i { 
+            font-size: 2.5rem; 
+            color: var(--accent); 
+            margin-bottom: 25px; 
+            filter: drop-shadow(0 0 15px rgba(96, 165, 250, 0.3));
+        }
+
+        .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4em;
+            color: var(--accent);
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .main-title {
+            font-size: clamp(1.8rem, 8vw, 2.8rem);
+            font-weight: 800;
+            margin: 0;
+            line-height: 1.1;
+            letter-spacing: -0.04em;
+        }
+
+        .body-text {
+            font-size: clamp(1.1rem, 4vw, 1.4rem);
+            margin-top: 25px;
+            line-height: 1.6;
+            color: var(--text);
+            font-weight: 300;
+            max-width: 600px;
+        }
+
+        .verse-style { font-family: "Georgia", serif; font-style: italic; }
+
+        .weather-temp { 
+            font-size: clamp(6rem, 20vw, 10rem); 
+            font-weight: 900; 
+            margin: 0; 
+            letter-spacing: -8px; 
+            line-height: 1;
+        }
+
+        .nav-dots {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.2); transition: 0.3s; }
+        .dot.active { background: var(--accent); transform: scale(1.5); }
+    </style>
+</head>
+<body id="main-body">
+
+    <div id="boot-screen" onclick="bootSystem()">
+        <div class="boot-logo">day<span>OS</span></div>
+    </div>
+
+    <div class="main-ui" id="ui-wrapper">
+        <div class="status-bar">
+            <div class="status-left">
+                <div class="os-brand">day<span>OS</span></div>
+                <div id="top-time" style="font-weight: 600; opacity: 0.8;">--:--</div>
+            </div>
+
+            <div class="status-right">
+                <div style="display: flex; gap: 8px; opacity: 0.8; align-items: center;">
+                    <span id="batt-level">--%</span>
+                    <i id="batt-icon" class="fa-solid fa-battery-half"></i>
+                </div>
+                <div class="circle-btn" onclick="shutdownSystem()"></div>
+            </div>
+        </div>
+
+        <div class="os-content" id="app-loader"></div>
+        <div class="nav-dots" id="dot-container"></div>
+    </div>
+
+    <script>
+        async function getSeededVerse() {
+            const now = new Date();
+            const hour = now.getHours();
+            const isNight = hour >= 18 || hour < 6;
+            const cycle = isNight ? "night" : "day";
+            const dateStr = now.toISOString().split('T')[0];
+            const storageKey = `verse_${dateStr}_${cycle}`;
+
+            const cached = localStorage.getItem(storageKey);
+            if (cached) {
+                const data = JSON.parse(cached);
+                renderVerse(data.ref, data.text);
+                return;
+            }
+
+            try {
+                const res = await fetch(`https://bible-api.com/?random=verse`);
+                const data = await res.json();
+                const verseObj = {
+                    ref: `${data.reference} (WEB)`,
+                    text: data.text.trim()
+                };
+                localStorage.setItem(storageKey, JSON.stringify(verseObj));
+                renderVerse(verseObj.ref, verseObj.text);
+                
+                Object.keys(localStorage).forEach(key => {
+                    if (key.startsWith('verse_') && key !== storageKey) {
+                        localStorage.removeItem(key);
+                    }
+                });
+            } catch (e) {
+                renderVerse("System Offline", "Internal buffer empty.");
+            }
+        }
+
+        function renderVerse(ref, text) {
+            const refEl = document.getElementById('verse-ref');
+            const textEl = document.getElementById('verse-content');
+            if(refEl) refEl.innerText = ref;
+            if(textEl) textEl.innerText = `"${text}"`;
+        }
+
+        const apps = [
+            { id: "scripture", icon: "fa-sun", label: "Morning Bread", titleId: "verse-ref", bodyId: "verse-content" },
+            { id: "motivation", icon: "fa-seedling", label: "Drive", titleText: "Daily Intent", bodyId: "motivation-text" },
+            { id: "weather", icon: "fa-cloud-sun", label: "Atmosphere", isWeather: true }
+        ];
+
+        function bootSystem() {
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {}); 
+            }
+            document.getElementById('boot-screen').classList.add('hidden');
+            document.getElementById('ui-wrapper').classList.add('visible');
+            getSeededVerse();
+            getWeather();
+            getMotivation();
+        }
+
+        function shutdownSystem() {
+            if (document.fullscreenElement) document.exitFullscreen();
+            document.getElementById('boot-screen').classList.remove('hidden');
+            document.getElementById('ui-wrapper').classList.remove('visible');
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement) shutdownSystem();
+        });
+
+        function renderApps() {
+            const container = document.getElementById('app-loader');
+            const dots = document.getElementById('dot-container');
+            const isNight = new Date().getHours() >= 18 || new Date().getHours() < 6;
+            
+            apps[0].label = isNight ? "Evening Rest" : "Morning Bread";
+            apps[0].icon = isNight ? "fa-moon" : "fa-sun";
+
+            container.innerHTML = apps.map(app => `
+                <div class="section">
+                    <i class="fa-solid ${app.icon}"></i>
+                    <div class="label">${app.label}</div>
+                    ${app.isWeather ? `
+                        <div class="weather-temp" id="w-temp">--°</div>
+                        <div class="body-text" id="w-desc">Locating...</div>
+                    ` : `
+                        <h2 class="main-title" id="${app.titleId || ''}">${app.titleText || '...'}</h2>
+                        <div class="body-text ${app.id === 'scripture' ? 'verse-style' : ''}" id="${app.bodyId}">...</div>
+                    `}
+                </div>
+            `).join('');
+            dots.innerHTML = apps.map((_, i) => `<div class="dot ${i === 0 ? 'active' : ''}"></div>`).join('');
+        }
+
+        const scrollContainer = document.getElementById('app-loader');
+        scrollContainer.addEventListener('scroll', () => {
+            const index = Math.round(scrollContainer.scrollLeft / window.innerWidth);
+            document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === index));
+        });
+
+        function updateSystem() {
+            const now = new Date();
+            document.getElementById('top-time').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).toUpperCase();
+            const isNight = now.getHours() >= 18 || now.getHours() < 6;
+            document.getElementById('main-body').style.background = isNight ? "#020205" : "#050505";
+        }
+
+        async function getWeather() {
+            navigator.geolocation.getCurrentPosition(async pos => {
+                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&current_weather=true`);
+                const data = await res.json();
+                document.getElementById('w-temp').innerText = Math.round(data.current_weather.temperature) + "°";
+                document.getElementById('w-desc').innerText = "Surface Active";
+            });
+        }
+
+        async function getMotivation() {
+            try {
+                const res = await fetch('https://api.quotable.io/random?tags=motivation');
+                const data = await res.json();
+                document.getElementById('motivation-text').innerText = `"${data.content}"`;
+            } catch (e) {
+                document.getElementById('motivation-text').innerText = "Execute the mission.";
+            }
+        }
+
+        if (navigator.getBattery) {
+            navigator.getBattery().then(batt => {
+                const update = () => document.getElementById('batt-level').innerText = Math.round(batt.level * 100) + "%";
+                update();
+                batt.onlevelchange = update;
+            });
+        }
+
+        renderApps();
+        setInterval(updateSystem, 1000);
+        updateSystem();
+    </script>
+</body>
+</html>
